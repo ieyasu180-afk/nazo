@@ -233,12 +233,16 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold">
-        <span id="badge-t1" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔1</span>
-        <span id="badge-t2" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔2</span>
-        <span id="badge-t3" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔3</span>
+        <button type="button" id="nav-plaza" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 cursor-pointer">広場</button>
+        <button type="button" id="nav-t1" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 cursor-pointer">塔1</button>
+        <button type="button" id="nav-t2" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 cursor-pointer">塔2</button>
+        <button type="button" id="nav-t3" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 cursor-pointer">塔3</button>
+        <span id="badge-t1" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔1済</span>
+        <span id="badge-t2" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔2済</span>
+        <span id="badge-t3" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">塔3済</span>
         <span id="badge-map" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400">古地図</span>
         <button id="btn-open-map" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 hover:bg-amber-500/30 cursor-pointer">
-          地図を見る
+          古地図を見る
         </button>
       </div>
     </header>
@@ -347,9 +351,9 @@
       playerName: 'レン',
       gender: 'male',
       get honorific() { return this.gender === 'male' ? 'くん' : 'さん'; },
-      get callName() { return `${this.playerName}${this.honorific}`; },
-      mapId: 'plaza', // 'plaza' | 'tower1' | 'tower2' | 'tower3' | 'courtyard'
+      mapId: 'plaza', // 'plaza' | 'tower1' | 'tower2' | 'tower3' | 'courtyard' | 'room_0'..'room_5'
       player: { x: 7, y: 8 },
+      facing: { dx: 0, dy: -1 },
       kazu: { x: 6, y: 8 },
       solved: {
         tower1: false,
@@ -405,6 +409,25 @@
           [1,2,2,2,2,2,2,2,2,2,1],
           [1,3,2,2,2,2,2,2,2,3,1],
           [1,3,3,3,3,3,3,3,3,3,1],
+          [1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        objects: [
+          { id: 'exit-plaza', x: 1, y: 3, label: '広場へ戻る', icon: '⬅️', color: 'border-slate-400/60 bg-slate-700/40' },
+          { id: 'puzzle-t1', x: 5, y: 3, label: '吊り橋の制御盤', icon: '⚙️', color: 'border-cyan-400/80 bg-cyan-500/25' }
+        ]
+      },
+      tower2: {
+        title: '塔2：6人の番人の広間',
+        subtitle: '6つの扉から各部屋へ入り、番人の証言と机のノートを調べよう',
+        cols: 11,
+        rows: 7,
+        grid: [
+          [1,1,1,1,1,1,1,1,1,1,1],
+          [1,0,2,0,2,0,2,0,0,0,1],
+          [1,0,2,2,2,2,2,2,2,0,1],
+          [1,2,2,2,2,2,2,2,2,2,1],
+          [1,0,2,2,2,2,2,2,2,0,1],
+          [1,0,2,0,2,0,2,0,0,0,1],
           [1,1,1,1,1,1,1,1,1,1,1]
         ],
         objects: [
@@ -612,35 +635,30 @@
           ? `px-2.5 py-1 rounded-lg border font-bold ${activeColor}`
           : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400';
       };
-      setBadge('badge-t1', '塔1', state.solved.tower1, 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300');
-      setBadge('badge-t2', '塔2', state.solved.tower2, 'bg-violet-500/20 border-violet-400/50 text-violet-300');
-      setBadge('badge-t3', '塔3', state.solved.tower3, 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300');
+      setBadge('badge-t1', '塔1済', state.solved.tower1, 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300');
+      setBadge('badge-t2', '塔2済', state.solved.tower2, 'bg-violet-500/20 border-violet-400/50 text-violet-300');
+      setBadge('badge-t3', '塔3済', state.solved.tower3, 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300');
       setBadge('badge-map', '古地図', state.solved.map, 'bg-amber-500/20 border-amber-400/50 text-amber-300');
       document.getElementById('btn-open-map').classList.toggle('hidden', !state.solved.map);
     }
 
-    // ========= マップ遷移＆描画 =========
-    function enterMap(mapId, px, py, greeting) {
-      state.mapId = mapId;
-      state.player = { x: px, y: py };
-      state.kazu = { x: Math.max(1, px - 1), y: py };
-      const m = MAPS[mapId];
-      mapTitle.textContent = m.title;
-      mapSubtitle.textContent = m.subtitle;
-      renderMap();
-      updateBadges();
-      if (greeting) say('カズ', greeting);
-    }
-
-    function getMapObjects() {
-      const m = MAPS[state.mapId];
-      return m.objects.filter((o) => {
-        if (o.id === 'altar-map') {
-          // 終盤アイテム：3塔クリア後に祭壇に出現、取得後も残すか非表示にする
-          return allThreeTowersCleared() && !state.solved.map;
-        }
-        return true;
-      });
+    // クイックジャンプ（広場・塔1・塔2・塔3）
+    document.getElementById('nav-plaza').addEventListener('click', () => {
+      if (state.modalOpen) closeModal();
+      enterMap('plaza', 7, 8, '広場に戻ってきたね。');
+    });
+    document.getElementById('nav-t1').addEventListener('click', () => {
+      if (state.modalOpen) closeModal();
+      enterMap('tower1', 2, 3, '塔1（霧の吊り橋）に入ったよ。中央の制御盤を調べてみよう！');
+    });
+    document.getElementById('nav-t2').addEventListener('click', () => {
+      if (state.modalOpen) closeModal();
+      enterMap('tower2', 2, 3, '塔2（6人の番人の広間）に入ったよ。各部屋の扉を調べてみよう！');
+    });
+    document.getElementById('nav-t3').addEventListener('click', () => {
+      if (state.modalOpen) closeModal();
+      enterMap('tower3', 2, 3, '塔3（穴あき数列の石板）に入ったよ。中央の石板を調べてみよう！');
+    });
     }
 
     function getObjectAt(x, y) {
@@ -648,7 +666,18 @@
     }
 
     function getNearbyObject() {
-      const dirs = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]];
+      // 1. 向いている先のタイルを最優先
+      const fx = state.player.x + state.facing.dx;
+      const fy = state.player.y + state.facing.dy;
+      const facingObj = getObjectAt(fx, fy);
+      if (facingObj) return facingObj;
+
+      // 2. 自分が乗っているタイル（扉・出口・祭壇など）
+      const hereObj = getObjectAt(state.player.x, state.player.y);
+      if (hereObj) return hereObj;
+
+      // 3. 隣接タイル
+      const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
       for (const [dx, dy] of dirs) {
         const obj = getObjectAt(state.player.x + dx, state.player.y + dy);
         if (obj) return obj;
@@ -686,8 +715,12 @@
             marker.title = obj.label;
             marker.innerHTML = `<span>${obj.icon}</span>${done ? '<span class="text-[8px] font-bold text-emerald-300 leading-none">済</span>' : ''}`;
             marker.addEventListener('click', () => {
-              if (Math.abs(state.player.x - x) + Math.abs(state.player.y - y) <= 1) {
+              const dist = Math.abs(state.player.x - x) + Math.abs(state.player.y - y);
+              if (dist <= 1) {
+                state.facing = { dx: x - state.player.x, dy: y - state.player.y };
                 interact(obj);
+              } else {
+                say('カズ', `もう少し近づいてから調べてみよう（${obj.label}）。`);
               }
             });
             tile.appendChild(marker);
@@ -718,17 +751,32 @@
 
     function movePlayer(dx, dy) {
       if (state.modalOpen || screenGame.classList.contains('hidden')) return;
+      state.facing = { dx, dy };
       const m = MAPS[state.mapId];
       const nx = state.player.x + dx;
       const ny = state.player.y + dy;
-      if (nx < 0 || nx >= m.cols || ny < 0 || ny >= m.rows) return;
+      if (nx < 0 || nx >= m.cols || ny < 0 || ny >= m.rows) {
+        renderMap();
+        return;
+      }
       const cell = m.grid[ny][nx];
-      if (cell === 1 || cell === 3) return;
+      if (cell === 1 || cell === 3) {
+        renderMap();
+        return;
+      }
 
       state.kazu.x = state.player.x;
       state.kazu.y = state.player.y;
       state.player.x = nx;
       state.player.y = ny;
+
+      // 出口・ポータルを踏んだときの自動遷移（塔2広間から各部屋へは調べても踏んでもOK）
+      const stepped = getObjectAt(nx, ny);
+      if (stepped && (stepped.id === 'exit-plaza' || stepped.id === 'exit-tower2' || stepped.id.startsWith('portal-'))) {
+        renderMap();
+        interact(stepped);
+        return;
+      }
       renderMap();
     }
 
@@ -829,23 +877,23 @@
 
     // --- 塔1 ---
     function openTower1() {
-      if (state.solved.tower1) {
-        say('カズ', '1本目の吊り橋はもう突破できたね！ a = 1 に合わせたら最小値が最大の 5 になって通れたよ。');
-        return;
-      }
-      say('カズ', '制御盤に二次関数の式が出てるよ。まずは x で平方完成して、最小値を a の式で表してみよう！');
-      openModal('塔1：霧の吊り橋', `
-        <div class="rounded-xl bg-slate-800/70 border border-slate-700 p-4 space-y-2 text-sm">
-          <p class="text-cyan-300 font-bold">【状況】</p>
-          <p class="text-slate-200 leading-relaxed">
-            霧の谷に架かる吊り橋のケーブルの高さを、次の二次関数で表す（<span class="font-mono font-bold text-amber-300">a</span> は実数の定数）。
-          </p>
-          <p class="font-mono text-base sm:text-lg text-center bg-slate-950/80 border border-cyan-500/30 rounded-lg py-2.5 text-cyan-200">
-            y = x² − 2ax − a² + 4a + 3
-          </p>
-          <p class="text-slate-200 leading-relaxed">
-            この関数の <span class="font-bold text-amber-300">最小値</span> を最も大きくするとき、<span class="font-mono font-bold text-white">a</span> の値を求めよ。
-          </p>
+      say('カズ', '石板に刻まれた数字を調べてみよう。何か引っかかる並びがあるかな……？');
+      openModal('塔3：穴あき数列の石板', `
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4 text-center space-y-3">
+          <p class="text-xs text-slate-400">石板に刻まれた数列の（？）を埋めよ</p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-sm sm:text-base font-bold font-mono">
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">1</span>
+            <input id="t3-a" type="text" placeholder="？" class="w-12 py-1.5 rounded-lg bg-slate-950 border border-emerald-400/70 text-center text-emerald-300 focus:outline-none" />
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">3</span>
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">4</span>
+            <input id="t3-b" type="text" placeholder="？" class="w-12 py-1.5 rounded-lg bg-slate-950 border border-emerald-400/70 text-center text-emerald-300 focus:outline-none" />
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">6</span>
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">7</span>
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">10088</span>
+            <input id="t3-c" type="text" placeholder="？" class="w-12 py-1.5 rounded-lg bg-slate-950 border border-emerald-400/70 text-center text-emerald-300 focus:outline-none" />
+            <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white">10</span>
+          </div>
+          <p class="text-xs text-slate-300">カズ：「あ、よく見ると『10088』っていう数字があるね。なんでここだけ桁が違うんだろ？」</p>
         </div>
         <div class="space-y-2">
           <label for="t1-input" class="block text-sm font-bold text-white">a の値を入力</label>
